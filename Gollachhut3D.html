@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>গোল্লাছুট</title>
+<meta name="claude:search" content="গোল্লাছুট, বাংলাদেশের গ্রামীণ দৌড়ের খেলার একটি বাংলা গেম। গোল্লা থেকে দৌড়ে ছুট ছুঁয়ে ফিরতে হয়, পরের পালায় ধরতে হয়। A top-down Bengali tag-and-run game.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e8efd8;--ink:#183a2b;--btn:#a8321f;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10251c;--ink:#e8efd8;--btn:#e8a33d;--on:#10251c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10251c;--ink:#e8efd8;--btn:#e8a33d;--on:#10251c}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Baloo Da 2',sans-serif;text-align:center}
+main{max-width:420px;margin:auto;padding:8px}
+h1{margin:0;font-size:2rem;font-weight:800}
+#score{font-weight:800}
+#msg{min-height:3.2em;line-height:1.5}
+canvas{display:block;width:100%;max-width:calc(58vh * .643);margin:auto;touch-action:none;border-radius:10px;filter:saturate(1.15) contrast(1.08) sepia(.08)}
+.wrap{position:relative;width:100%;max-width:calc(58vh * .643);margin:auto}
+.mp{display:flex;gap:6px;justify-content:center;align-items:center}.mp button{margin:4px 0;padding:6px 14px;font-size:1rem}
+#code{width:5.5em;font:800 1rem 'Baloo Da 2',sans-serif;text-align:center;padding:7px;border-radius:99px;border:2px solid var(--ink);background:transparent;color:var(--ink)}
+.pad{position:absolute;left:6px;right:6px;bottom:6px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;user-select:none;-webkit-user-select:none}
+#stick{pointer-events:auto;background:#0004;width:88px;height:88px;border-radius:50%;border:3px solid var(--ink);position:relative;touch-action:none}
+#knob{position:absolute;left:23px;top:23px;width:36px;height:36px;border-radius:50%;background:var(--btn);pointer-events:none}
+#catch{pointer-events:auto;margin:0;width:76px;height:76px;padding:0;border-radius:50%;touch-action:none}#catch:disabled{opacity:.4}
+button{font:800 1.1rem 'Baloo Da 2',sans-serif;background:var(--btn);color:var(--on);border:0;border-radius:99px;padding:8px 28px;margin:8px}
+button:focus-visible{outline:3px solid var(--ink)}
+details{text-align:left;line-height:1.6}
+</style>
+</head>
+<body>
+<main>
+<h1>Gollachhut3D</h1>
+<div id="score"></div><div id="clock">&nbsp;</div>
+<div id="msg" aria-live="polite">গোল্লা থেকে দৌড়ে গাছ (ছুট) ছুঁয়ে ফিরে আসুন। জয়স্টিক দিয়ে খেলোয়াড় চালান। ধরার পালায় “ধরো!” চাপুন।</div>
+<div class="mp"><button id="make">রুম তৈরি</button><input id="code" inputmode="numeric" maxlength="4" placeholder="রুম কোড" aria-label="রুম কোড"><button id="join">যোগ দিন</button></div>
+<div id="room" aria-live="polite" style="font:800 1.4rem 'Baloo Da 2',sans-serif;user-select:all"></div>
+<button id="share" hidden>কোড পাঠান</button>
+<div class="wrap"><canvas id="c" width="720" height="1120" aria-label="গোল্লাছুটের মাঠ"></canvas>
+<div class="pad"><div id="stick" role="application" aria-label="জয়স্টিক"><div id="knob"></div></div><button id="catch" disabled>ধরো!</button></div></div>
+<button id="go">খেলা শুরু</button>
+<details><summary>নিয়ম</summary>
+অনলাইনে: একজন রুম তৈরি করে ৪ অঙ্কের কোড দেবেন, বন্ধুরা কোড লিখে যোগ দেবেন। যোগ দেওয়ার ক্রমে পালা করে দল ক ও দল খ হয়। প্রথম পালায় দল ক দৌড়ায়।<br>
+প্রতি দলে ৫ জন। গোল্লার ভেতরে কেউ আউট হয় না। বাইরে ছোঁয়া লাগলে, সীমানা পেরোলে বা ১৫ সেকেন্ডে ছুট ছুঁতে না পারলে আউট। ছুট ছুঁয়ে গোল্লায় ফিরলে ১ পয়েন্ট। সবাই আউট হলে বা ১০টি দৌড় শেষ হলে পালা বদল। প্রথম পালায় আপনি দৌড়াবেন, দ্বিতীয় পালায় সোনালি ঘেরের খেলোয়াড় দিয়ে ধরবেন। বেশি পয়েন্ট পেলে জয়। কম্পিউটারে তির চিহ্নের বোতামও চলে।
+</details>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
+<script>
+const $=id=>document.getElementById(id),cv=$('c');
+const G={x:180,y:480},GR=48,T={x:180,y:60};
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+let st='idle',half=0,score=[0,0],alive=5,runs=0,runner,catchers,t=0,wait=0,aim=null,keys={},last=0;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function chain(){const n=st==='idle'?5:Math.max(0,alive-(runner?1:0)),a=-Math.PI/2+Math.sin(performance.now()/1100)*1.2;
+return Array.from({length:n},(_,i)=>({x:G.x+Math.cos(a)*i*21,y:G.y+Math.sin(a)*i*21}))}
+let mp=null,my=null,gseq=0,lg={};
+const team=id=>mp&&mp.roster.indexOf(id)%2?1:0,TN=['দল ক','দল খ'];
+function hud(){$('score').textContent=mp?`দল ক ${bn(score[0])}  |  দল খ ${bn(score[1])}  ·  আপনি ${TN[team(mp.id)]}`:`আপনার দল ${bn(score[0])}  |  প্রতিপক্ষ ${bn(score[1])}`}
+function local(){let v=stick;const kx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),ky=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);if(!v&&(kx||ky))v={x:kx,y:ky};return{s:v,a:aim,g:gseq}}
+function roles(){if(!mp)return half?{r:null,c:[{key:'me',src:local(),i:me}]}:{r:{key:'me',src:local()},c:[]};
+const A=mp.roster.filter((_,i)=>!(i%2)),B=mp.roster.filter((_,i)=>i%2),att=half?B:A,def=(half?A:B).slice(0,5),src=id=>id===mp.id?local():mp.inputs[id]||{},r=att.length?att[runs%att.length]:null;
+return{r:r&&{key:r,src:src(r)},c:def.map((id,k)=>({key:id,src:src(id),i:def.length===1?me:[2,0,1,3,4][k]}))}}
+function place(){catchers=[[70,150],[290,150],[180,250],[80,350],[280,350]].map(([x,y])=>({x,y,hx:x,hy:y}))}
+function ready(text){runner=null;const tp=chain().pop()||G;
+runner={x:tp.x,y:tp.y,touched:false,side:Math.random()<.5?-1:1};place();aim=null;t=15;me=2;lg={};cool=0;wait=1.5+(half?Math.random():0);st='wait';
+$('msg').textContent=(text?text+' ':'')+(half?'সোনালি ঘেরের খেলোয়াড় দিয়ে ধরুন!':'বাঁশির জন্য অপেক্ষা করুন…')}
+function end(ok,why){if(ok){[523,659,784].forEach((f,i)=>tone(f,.25,'triangle',i*.12));buzz([40,40,40])}else{tone(110,.35,'sawtooth');buzz(180)}runs++;if(ok)score[half]++;else alive--;hud();runner=null;
+if(alive&&runs<10)return ready(why);
+if(!half){st='break';$('msg').textContent=why+' পালা বদল! '+(mp?'এবার দল খ দৌড়াবে।':'এবার আপনারা ধরবেন।');$('go').textContent=mp?'দ্বিতীয় পালা':'ধরতে নামুন'}
+else{st='over';const[a,b]=score;$('msg').textContent=why+' '+(a===b?'খেলা ড্র।':mp?TN[a>b?0:1]+' জিতেছে!':a>b?'আপনার দল জিতেছে!':'প্রতিপক্ষ জিতেছে।');$('go').textContent='আবার খেলুন'}
+$('go').hidden=false}
+$('go').onclick=()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){}if(st!=='break'){half=0;score=[0,0]}else half=1;alive=5;runs=0;$('go').hidden=true;hud();ready()};
+function move(p,x,y,v,dt){const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy);if(d<3)return;const s=Math.min(d,v*dt);p.x+=dx/d*s;p.y+=dy/d*s}
+let stick=null,me=2,cool=0;
+function input(p,v,dt,src){const j=src.s,q=src.a;if(j){const m=Math.hypot(j.x,j.y);if(m>.12)move(p,p.x+j.x/m*50,p.y+j.y/m*50,v*Math.min(1,m*1.3),dt)}else if(q)move(p,q.x,q.y,v,dt)}
+function bot(dt){const goal=runner.touched?G:{x:T.x,y:T.y};let vx=goal.x-runner.x,vy=goal.y-runner.y,d=Math.hypot(vx,vy)||1;vx/=d;vy/=d;
+for(const c of catchers){const e=dist(c,runner)||1;if(e<95){const k=(95-e)/45;vx+=(runner.x-c.x)/e*k+runner.side*k*.5;vy+=(runner.y-c.y)/e*k}}
+if(runner.x<55)vx+=1.2;if(runner.x>305)vx-=1.2;if(runner.y<40)vy+=1;
+move(runner,runner.x+vx*50,runner.y+vy*50,128,dt)}
+function step(dt){
+if(st==='wait'){wait-=dt;
+ 
+ const tp=chain().pop();if(tp){runner.x=tp.x;runner.y=tp.y}
+ if(wait<=0){st='run';tone(2300,.15,'square',0,.08);tone(2500,.35,'square',.18,.08);buzz(60);$('msg').textContent=half?'ধরুন!':'ফুররর! দৌড়ান!'}return}
+if(st!=='run')return;t-=dt;
+const ro=roles(),by={};ro.c.forEach(c=>{const L=lg[c.key]||(lg[c.key]={l:0,c:0,g:c.src.g||0});L.l-=dt;L.c-=dt;if((c.src.g||0)!==L.g){L.g=c.src.g||0;if(L.c<=0){L.l=.4;L.c=1.6}}
+if(ro.c.length===1){if(L.l<=0)catchers.forEach((o,i)=>{if(dist(o,runner)<dist(catchers[me],runner)-8)me=i});c.i=me}by[c.i]={src:c.src,L}});
+ro.r?input(runner,132,dt,ro.r.src):bot(dt);if(Math.floor(t*5)!==Math.floor((t+dt)*5))tone(75,.07,'triangle',0,.12);
+const out=dist(runner,G)>GR;
+catchers.forEach((c,i)=>{const h=by[i];if(h){h.L.l>0?move(c,runner.x,runner.y,235,dt):input(c,145,dt,h.src)}else{
+ let x=c.hx,y=c.hy;if(out&&(i<1||dist(c,runner)<75)){const lead=(i%3)*22;x=runner.x+(i%2?lead:-lead);y=runner.y+(runner.touched?lead:-lead)}
+ move(c,x,y,half?80:72+i*3,dt)}
+ const d=dist(c,G);if(d<GR+9){c.x=G.x+(c.x-G.x)/(d||1)*(GR+9);c.y=G.y+(c.y-G.y)/(d||1)*(GR+9)}});
+const td=dist(runner,T);if(td<15){const k=15/(td||1);runner.x=T.x+(runner.x-T.x)*k;runner.y=td?T.y+(runner.y-T.y)*k:T.y+15}
+if(td<19&&!runner.touched){runner.touched=true;for(let i=0;i<40;i++)puff(0,-10.6,.12);tone(880,.2,'triangle');buzz(60);$('msg').textContent=half?'ছুট ছুঁয়েছে! ফেরার পথে ধরুন!':'ছুট ছুঁয়েছেন! এবার গোল্লায় ফিরুন!'}
+if(runner.x<16||runner.x>344||runner.y<16||runner.y>544)return end(false,'সীমানার বাইরে, আউট!');
+if(out&&catchers.some((c,i)=>dist(c,runner)<(by[i]&&by[i].L.l>0?30:17)))return end(false,'ছোঁয়া লেগেছে, কাটা!');
+if(runner.touched&&!out)return end(true,'সফল! ১ পয়েন্ট।');
+if(!runner.touched&&t<=0)return end(false,'সময় শেষ, আউট!')}
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setSize(720,1120,false);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(42,360/560,1,300);cam.position.set(0,30,30);cam.lookAt(0,0,1);
+const V=(x,y,h=0)=>new THREE.Vector3((x-180)/20,h,(y-280)/20);
+const sky=new THREE.Mesh(new THREE.SphereGeometry(100,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,
+vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+fragmentShader:'varying vec3 p;void main(){vec3 c=mix(vec3(1.2,.85,.55),vec3(.25,.5,1.),smoothstep(0.,.6,p.y));c+=vec3(12.,9.,5.)*pow(max(dot(p,normalize(vec3(.5,.6,.3))),0.),300.);if(p.y<0.)c=vec3(.15,.2,.08);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}'}));
+const env=new THREE.Scene();env.add(sky.clone());S.environment=new THREE.PMREMGenerator(R).fromScene(env).texture;S.add(sky);
+const sun=new THREE.DirectionalLight(0xffdfb0,2);sun.position.set(14,20,9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=4;sun.shadow.bias=-.0005;
+Object.assign(sun.shadow.camera,{left:-25,right:25,top:28,bottom:-28});S.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),roughness:r,metalness:m,envMapIntensity:.6});
+function mesh(geo,m,x=0,y=0,z=0,par=S){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;par.add(o);return o}
+const box=(a,b,c)=>new THREE.BoxGeometry(a,b,c),ball=r=>new THREE.SphereGeometry(r,16,12),cyl=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,12);
+function noise(base,a,b){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);for(let i=0;i<5000;i++){x.fillStyle=i%2?a:b;x.fillRect(Math.random()*256,Math.random()*256,2,3)}
+const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
+function ground(tex,rep){tex.repeat.set(rep,rep);return new THREE.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:.08,roughness:.95,envMapIntensity:.35})}
+const grass=ground(noise('#5d8a36','#79a345','#46702a'),6);
+const flat=(geo,m,y,z)=>{const o=mesh(geo,m,0,y,z);o.rotation.x=-Math.PI/2;o.castShadow=false;return o};
+flat(new THREE.PlaneGeometry(60,34),grass,0,3);flat(new THREE.PlaneGeometry(60,30),grass,0,-34);
+const pond=new THREE.Reflector(new THREE.PlaneGeometry(60,6),{textureWidth:512,textureHeight:512,color:0x8899aa,clipBias:.003});pond.rotation.x=-Math.PI/2;pond.position.set(0,-.02,-16.5);S.add(pond);
+const gp=V(G.x,G.y);flat(new THREE.CircleGeometry(GR/20,48),ground(noise('#b58552','#c89a66','#96693d'),1),.02,gp.z);
+flat(new THREE.RingGeometry(GR/20-.12,GR/20,48),mat('#f3e3c3'),.04,gp.z);
+for(const x of[-8.2,8.2])for(let z=-13;z<=13;z+=1.3)mesh(box(.12,.06,.8),mat('#f4f7e8'),x,.03,z);
+for(const z of[-13.2,13.2])for(let x=-7.6;x<8;x+=1.3)mesh(box(.8,.06,.12),mat('#f4f7e8'),x,.03,z);
+const bark=mat('#6b4226',1),leaf=['#24572f','#2f6b38','#3b7d40'].map(c=>mat(c,.7));
+function tree(x,z,k){const t=new THREE.Group();t.position.set(x,0,z);t.scale.setScalar(k);S.add(t);mesh(cyl(.25,.4,3),bark,0,1.5,0,t);[[-.9,3,0],[.9,3,.2],[0,4,0],[0,3,.8]].forEach((p,i)=>mesh(ball(1.1),leaf[i%3],...p,t));return t}
+const goalTree=tree(0,(T.y-280)/20,.9),flag=mesh(box(1.3,.7,.06),mat('#c0392b',.6),.9,4.6,-11);mesh(cyl(.05,.05,5),bark,.25,2.5,-11);goalTree.children[4].position.z=-.6;flag.material=flag.material.clone();
+for(const[x,z,k]of[[-8,-21,1.2],[-4,-22,.9],[3,-23,1],[9,-21,1.3],[-10,-8,.8],[10,-3,.8],[-10,8,.8]])tree(x,z,k);
+mesh(box(3,2,2.5),mat('#d9b27c'),6,1,-21);mesh(new THREE.ConeGeometry(2.6,1.6,4),mat('#9aa0a6',.35,.8),6,2.8,-21).rotation.y=.785;
+const skin=mat('#a8693f',.55),hair=mat('#1c120c',.4),lungi=mat('#2b2b33',.9),red=mat('#c0392b',.75),blue=mat('#2457a6',.75),gold=mat('#ffd35c',.25,1);
+const men=Array.from({length:11},()=>{const o=new THREE.Group(),body=new THREE.Group();S.add(o);o.add(body);
+const torso=mesh(cyl(.34,.27,.85),red,0,1.35,0,body);mesh(ball(.3),skin,0,2.08,0,body);mesh(ball(.31),hair,0,2.18,-.04,body);
+const limb=(x,y,r,len)=>{const p=new THREE.Group();p.position.set(x,y,0);body.add(p);mesh(cyl(r,r*.8,len),skin,0,-len/2,0,p);return p};
+const legs=[-.17,.17].map(x=>limb(x,.95,.13,.95)),arms=[-.43,.43].map(x=>limb(x,1.7,.09,.8));mesh(cyl(.28,.33,.4),lungi,0,.9,0,body);
+const ring=mesh(new THREE.TorusGeometry(.7,.08,8,32),gold,0,.08,0,o);ring.rotation.x=Math.PI/2;
+return{o,body,torso,legs,arms,ring,x:0,z:0,ph:0,go:0}});
+const N=400,pos=new Float32Array(N*3).fill(-9),vel=new Float32Array(N*3);let pi=0;
+const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0xd8be8c,size:.22,transparent:true,opacity:.7,depthWrite:false}));pts.frustumCulled=false;S.add(pts);
+function puff(x,z,up){const i=pi++%N*3;pos.set([x,.15,z],i);vel.set([(Math.random()-.5)*.05,Math.random()*up,(Math.random()-.5)*.05],i)}
+function draw(){const run=half?blue:red,cat=half?red:blue,c=chain(),list=c.map(p=>[p,run,0,1]);
+if(catchers)catchers.forEach((p,i)=>list.push([p,cat,i===my]));if(runner)list.push([runner,run,my==='r']);
+men.forEach((m,i)=>{const e=list[i];m.o.visible=!!e;if(!e)return;const[p,shirt,ring,linked]=e,v=V(p.x,p.y),dx=v.x-m.x,dz=v.z-m.z,d=Math.hypot(dx,dz),moving=d>.01&&d<2&&!linked;
+m.o.position.copy(v);m.x=v.x;m.z=v.z;if(moving){m.ph+=d*3.5;m.o.rotation.y=Math.atan2(dx,dz);if(Math.random()<.5)puff(v.x,v.z,.06)}
+m.go=m.go*.8+(moving?.2:0);const sw=Math.sin(m.ph)*m.go;m.legs.forEach((l,j)=>l.rotation.x=sw*(j?-1:1));m.arms.forEach((a,j)=>{a.rotation.x=sw*(j?1:-1);a.rotation.z=linked?(j?1.2:-1.2):0});
+m.body.position.y=Math.abs(Math.cos(m.ph))*m.go*.18;m.torso.material=shirt;m.ring.visible=!!ring});
+for(let i=0;i<N*3;i+=3){if(pos[i+1]<0)continue;pos[i]+=vel[i];pos[i+1]+=vel[i+1];pos[i+2]+=vel[i+2];vel[i+1]-=.002}pg.attributes.position.needsUpdate=true;
+const now=performance.now();goalTree.rotation.z=Math.sin(now/900)*.02;flag.material.color.set(runner&&runner.touched?'#ffd35c':'#c0392b');flag.rotation.y=Math.sin(now/200)*.3;
+$('clock').textContent=runner&&st==='run'?(runner.touched?'গোল্লায় ফিরুন':'সময় '+bn(Math.ceil(t))):'\u00a0';R.render(S,cam)}
+const ray=new THREE.Raycaster(),floor=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
+let ac;function tone(f,d,type,at=0,v=.15){if(!ac)return;const o=ac.createOscillator(),n=ac.createGain(),s=ac.currentTime+at;o.type=type||'sine';o.frequency.value=f;n.gain.setValueAtTime(v,s);n.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(n).connect(ac.destination);o.start(s);o.stop(s+d)}
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+const sk=$('stick'),kn=$('knob'),cb=$('catch');let sid=null;
+function sm(e){const r=sk.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/32,y=(e.clientY-r.top-r.height/2)/32;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}stick={x,y};kn.style.transform=`translate(${x*26}px,${y*26}px)`}
+sk.onpointerdown=e=>{sid=e.pointerId;sk.setPointerCapture(sid);sm(e)};sk.onpointermove=e=>{if(e.pointerId===sid)sm(e)};
+sk.onpointerup=sk.onpointercancel=()=>{sid=null;stick=null;kn.style.transform=''};
+function grab(){if(st!=='run'||typeof my!=='number'||cool>0)return;gseq++;cool=1.6;tone(320,.15,'square');buzz(40)}
+cb.onpointerdown=grab;cb.onclick=e=>{if(!e.detail)grab()};
+addEventListener('keydown',e=>{if(e.code==='Space'&&st==='run'){e.preventDefault();grab()}});
+const guest=()=>mp&&!mp.host;
+function sync(){const ro=roles(),own={};if(ro.r)own[ro.r.key]='r';ro.c.forEach(c=>own[c.key]=ro.c.length===1?me:c.i);return own}
+function glide(p,x,y){if(Math.hypot(x-p.x,y-p.y)>60){p.x=x;p.y=y}else{p.x+=(x-p.x)*.3;p.y+=(y-p.y)*.3}}
+function apply(){const h=mp.s;if(!h)return;const was=runner&&runner.touched,old=$('msg').textContent;mp.roster=h.ro;st=h.st;half=h.half;score=h.sc;alive=h.al;runs=h.rn;t=h.t;my=h.own[mp.id]??null;
+if(h.r){runner=runner||{x:h.r[0],y:h.r[1]};glide(runner,h.r[0],h.r[1]);runner.touched=h.r[2];if(h.r[2]&&was===false){for(let i=0;i<40;i++)puff(0,-10.6,.12);tone(880,.2)}}else runner=null;
+if(h.c){if(!catchers)place();h.c.forEach((q,i)=>glide(catchers[i],q[0],q[1]))}
+if(h.m!==old){$('msg').textContent=h.m;tone(600,.15);buzz(40)}hud()}
+let sent=0;
+function send(n){if(!mp||n-sent<70)return;sent=n;const R0=Math.round;
+if(!mp.host){const v=local();mp.room.presence({j:mp.j,i:v}).catch(()=>{});return}
+mp.room.presence({j:mp.j,h:1,s:{st,half,sc:score,al:alive,rn:runs,t:Math.ceil(t),m:$('msg').textContent,ro:mp.roster,own:st==='wait'||st==='run'?sync():{},r:runner&&[R0(runner.x),R0(runner.y),!!runner.touched],c:catchers?catchers.map(c=>[R0(c.x),R0(c.y)]):null}}).catch(()=>{})}
+function leave(text){if(!mp)return;mp.room.leave().catch(()=>{});mp=null;st='idle';runner=null;catchers=null;score=[0,0];my=null;hud();$('room').textContent=text||'';$('msg').textContent='একা খেলতে “খেলা শুরু” চাপুন।';$('make').textContent='রুম তৈরি';$('join').disabled=false;$('share').hidden=true;$('code').value='';$('go').textContent='খেলা শুরু';$('go').hidden=false}
+let busy=false;
+async function enter(code,host){if(busy||mp)return;busy=true;$('room').textContent='সংযোগ হচ্ছে…';try{try{ac=ac||new AudioContext();ac.resume()}catch(e){}
+const api=window.claude&&await claude.use('room');if(!api)throw 0;const room=await api.join('gc-'+code),j=Date.now();await room.presence(host?{j,h:1}:{j,i:{}});
+mp={room,host,code,j,id:null,roster:[],inputs:{},s:null,seen:false};st='idle';runner=null;catchers=null;score=[0,0];$('make').textContent='রুম ছাড়ুন';$('join').disabled=true;$('share').hidden=!host;$('code').value=code;$('room').textContent='রুম কোড: '+code;$('go').hidden=!host;$('go').textContent='খেলা শুরু';
+$('msg').textContent=host?'বন্ধুদের কোডটি দিন। সবাই ঢুকলে “খেলা শুরু” চাপুন।':'রুম খোঁজা হচ্ছে…';
+room.onPeers(({peers})=>{if(!mp||mp.room!==room)return;const mine=peers.find(p=>p.sameTab);if(!mine)return;mp.id=mine.peer;
+const list=peers.filter(p=>p.kind==='viewer'&&p.presence.j).sort((a,b)=>(b.presence.h||0)-(a.presence.h||0)||a.presence.j-b.presence.j);
+$('room').textContent=`রুম কোড: ${code} · খেলোয়াড় ${bn(list.length)} জন`;
+if(host){mp.roster=list.map(p=>p.peer);mp.inputs={};list.forEach(p=>mp.inputs[p.peer]=p.presence.i||{});hud()}
+else{const h=list.find(p=>p.presence.h);if(h){mp.seen=true;if(h.presence.s)mp.s=h.presence.s;else $('msg').textContent='রুমে ঢুকেছেন। আয়োজকের শুরুর অপেক্ষা…'}else if(mp.seen)leave('আয়োজক রুম ছেড়ে গেছেন।')}},()=>leave('সংযোগ কেটে গেছে।'));
+if(!host)setTimeout(()=>{if(mp&&mp.room===room&&!mp.seen)leave('এই কোডের কোনো রুম পাওয়া যায়নি।')},6000)}
+catch(e){$('room').textContent='এখানে রুমে যুক্ত হওয়া যাচ্ছে না। সাইন-ইন ও আমন্ত্রণ আছে কি না দেখুন।'}finally{busy=false}}
+$('make').onclick=()=>mp?leave():enter(String(1000+Math.floor(Math.random()*9000)),true);
+$('share').onclick=async()=>{if(!mp)return;const text='Gollachhut3D খেলতে আসুন! রুম কোড: '+mp.code;
+try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e.name==='AbortError')return}
+try{await navigator.clipboard.writeText(text);$('share').textContent='কপি হয়েছে'}catch(e){$('share').textContent='কোডটি লিখে পাঠান: '+mp.code}};
+$('join').onclick=()=>{const c=$('code').value.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).trim();/^\d{4}$/.test(c)?enter(c,false):$('room').textContent='৪ অঙ্কের কোড লিখুন।'};
+function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;cool-=dt;
+if(guest())apply();else{step(dt);const o=st==='wait'||st==='run'?sync():{};my=o[mp?mp.id:'me']??null}
+send(n);cb.disabled=!(typeof my==='number'&&st==='run'&&cool<=0);draw();requestAnimationFrame(loop)}
+const pt=e=>{const r=cv.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);if(ray.ray.intersectPlane(floor,hit))aim={x:hit.x*20+180,y:hit.z*20+280}};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt(e)};cv.onpointermove=e=>{if(aim)pt(e)};
+cv.onpointerup=cv.onpointercancel=()=>aim=null;
+onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();keys[e.key]=true}};onkeyup=e=>keys[e.key]=false;
+hud();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
